@@ -1,86 +1,106 @@
-import asyncio
+"""Data update coordinator for Port Canaveral Ships."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import timedelta
 import logging
-from datetime import datetime, timedelta
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import (
-    DataUpdateCoordinator,
-    UpdateFailed,
-)
+from homeassistant.helpers import update_coordinator
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from . import data_fetcher
+from .api import PortCanaveralClient, PortScheduleConnectionError, PortScheduleError
+from .const import (
+    CONF_TRACK_STATUSES,
+    CONF_TRACKED_BERTHS,
+    CONF_TRACKED_SHIPS,
+    CONF_UPDATE_INTERVAL_MINUTES,
+    CONF_VESSEL_CLASSES,
+    DEFAULT_BERTHS,
+    DEFAULT_STATUSES,
+    DEFAULT_UPDATE_INTERVAL,
+    DEFAULT_VESSEL_CLASSES,
+    DOMAIN,
+)
+from .models import PortSchedule
 
 _LOGGER = logging.getLogger(__name__)
 
+# HA 2026.12+ logs an unreachable source once at info level instead of as an
+# error on every poll. Fall back to UpdateFailed on older versions.
+UpdateFailedUnreachable: type[UpdateFailed] = getattr(
+    update_coordinator, "UpdateFailedUnreachable", UpdateFailed
+)
 
-def parse_date_time_to_epoch(date_str: str, time_str: str):
+type PortCanaveralConfigEntry = ConfigEntry[PortCanaveralRuntimeData]
+
+
+@dataclass(slots=True)
+class PortCanaveralRuntimeData:
+    """Objects that live as long as the config entry is loaded."""
+
+    coordinator: PortCanaveralCoordinator
+    ship_images: dict[str, str] = field(default_factory=dict)
+
+
+class PortCanaveralCoordinator(DataUpdateCoordinator[PortSchedule]):
+    """Fetches the whole port schedule on an interval.
+
+    The coordinator keeps every visit; entities and the panel filter what they
+    need, so changing options never needs a different fetch.
     """
-    Convert 'MM/DD/YYYY' + 'HH:MM' to a UNIX timestamp (float),
-    or None if parsing fails/empty.
-    """
-    date_str = date_str.strip()
-    time_str = time_str.strip()
-    if not date_str or not time_str:
-        return None
-    try:
-        dt = datetime.strptime(f"{date_str} {time_str}", "%m/%d/%Y %H:%M")
-        return dt.timestamp()  # seconds from epoch (UTC)
-    except ValueError:
-        _LOGGER.warning("Failed to parse date/time from '%s %s'", date_str, time_str)
-        return None
 
+    config_entry: PortCanaveralConfigEntry
 
-class PortCanaveralShipsCoordinator(DataUpdateCoordinator):
-    """Coordinator to fetch and filter Port Canaveral Ships data."""
-
-    def __init__(
-        self,
-        hass: HomeAssistant,
-        track_statuses: list,
-        vessel_classes: list,
-        update_interval: timedelta,
-    ):
-        """Initialize."""
+    def __init__(self, hass: HomeAssistant, entry: PortCanaveralConfigEntry) -> None:
+        """Initialise the coordinator from the entry's options."""
+        minutes = entry.options.get(CONF_UPDATE_INTERVAL_MINUTES, DEFAULT_UPDATE_INTERVAL)
         super().__init__(
             hass,
             _LOGGER,
-            name="PortCanaveralShipsCoordinator",
-            update_interval=update_interval,
+            config_entry=entry,
+            name=DOMAIN,
+            update_interval=timedelta(minutes=minutes),
         )
-        self._track_statuses = track_statuses
-        self._vessel_classes = vessel_classes
+        self.client = PortCanaveralClient(async_get_clientsession(hass))
 
-    async def _async_update_data(self):
-        """
-        Fetch the ship schedule, filter by chosen statuses and vessel class,
-        convert date/time to UNIX timestamps.
-        """
-        loop = asyncio.get_event_loop()
-        raw_data = await loop.run_in_executor(None, data_fetcher.fetch_ship_schedule)
-        if raw_data is None:
-            raise UpdateFailed("Failed to fetch or parse ship schedule.")
+    # Option accessors -----------------------------------------------------
+    @property
+    def vessel_classes(self) -> list[str]:
+        """Vessel classes the user wants entities for."""
+        return list(self.config_entry.options.get(CONF_VESSEL_CLASSES, DEFAULT_VESSEL_CLASSES))
 
-        # Filter by statuses
-        filtered_data = [
-            ship for ship in raw_data
-            if ship.get("Status") in self._track_statuses
-        ]
+    @property
+    def track_statuses(self) -> list[str]:
+        """Statuses the user wants slot sensors for."""
+        return list(self.config_entry.options.get(CONF_TRACK_STATUSES, DEFAULT_STATUSES))
 
-        # Filter by vessel class
-        filtered_data = [
-            ship for ship in filtered_data
-            if ship.get("Vessel Class") in self._vessel_classes
-        ]
+    @property
+    def tracked_ships(self) -> list[str]:
+        """Ship names the user follows."""
+        return list(self.config_entry.options.get(CONF_TRACKED_SHIPS, []))
 
-        # Convert arrival/departure dates to epoch
-        for ship in filtered_data:
-            ship["arrival_epoch"] = parse_date_time_to_epoch(
-                ship.get("Arrival Date", ""),
-                ship.get("ETA Time", "")
-            )
-            ship["departure_epoch"] = parse_date_time_to_epoch(
-                ship.get("Departure Date", ""),
-                ship.get("ETD Time", "")
-            )
+    @property
+    def tracked_berths(self) -> list[str]:
+        """Berths the user wants sensors for."""
+        return list(self.config_entry.options.get(CONF_TRACKED_BERTHS, DEFAULT_BERTHS))
 
-        return filtered_data
+    async def _async_update_data(self) -> PortSchedule:
+        """Fetch the latest schedule."""
+        try:
+            return await self.client.async_get_schedule(self.hass.async_add_executor_job)
+        except PortScheduleConnectionError as err:
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
+        except PortScheduleError as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err

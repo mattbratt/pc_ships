@@ -1,151 +1,216 @@
-import voluptuous as vol
+"""Config and options flows for Port Canaveral Ships."""
+
+from __future__ import annotations
+
 import logging
+from typing import Any
 
-from homeassistant import config_entries
-from homeassistant.core import callback
-import homeassistant.helpers.config_validation as cv
+import voluptuous as vol
 
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
+
+from .api import PortCanaveralClient, PortScheduleError
 from .const import (
-    DOMAIN,
-    # We still import these from const.py as needed:
+    ALL_BERTHS,
+    CONF_SENSOR_COUNT_CONFIRMED,
+    CONF_SENSOR_COUNT_DEPARTED,
+    CONF_SENSOR_COUNT_IN_PORT,
+    CONF_SENSOR_COUNT_SCHEDULED,
+    CONF_SHOW_PANEL,
     CONF_TRACK_STATUSES,
+    CONF_TRACKED_BERTHS,
+    CONF_TRACKED_SHIPS,
     CONF_UPDATE_INTERVAL_MINUTES,
     CONF_VESSEL_CLASSES,
+    DEFAULT_BERTHS,
+    DEFAULT_SENSOR_COUNT,
+    DEFAULT_STATUSES,
+    DEFAULT_UPDATE_INTERVAL,
+    DEFAULT_VESSEL_CLASSES,
+    DOMAIN,
+    MAX_SENSOR_COUNT,
+    MIN_UPDATE_INTERVAL,
+    NAME,
+    VALID_STATUSES,
+    VALID_VESSEL_CLASSES,
+)
+from .models import normalize_ship_name
+
+_LOGGER = logging.getLogger(__name__)
+
+SECTION_SLOTS = "slot_sensors"
+SLOT_KEYS = (
     CONF_SENSOR_COUNT_IN_PORT,
     CONF_SENSOR_COUNT_CONFIRMED,
     CONF_SENSOR_COUNT_SCHEDULED,
     CONF_SENSOR_COUNT_DEPARTED,
-    VALID_STATUSES,
-    DEFAULT_STATUSES,
-    VALID_VESSEL_CLASSES,
-    DEFAULT_VESSEL_CLASSES,
-    DEFAULT_UPDATE_INTERVAL,
-    DEFAULT_SENSOR_COUNT,
 )
 
-_LOGGER = logging.getLogger(__name__)
+DEFAULT_OPTIONS: dict[str, Any] = {
+    CONF_VESSEL_CLASSES: DEFAULT_VESSEL_CLASSES,
+    CONF_TRACK_STATUSES: DEFAULT_STATUSES,
+    CONF_TRACKED_SHIPS: [],
+    CONF_TRACKED_BERTHS: DEFAULT_BERTHS,
+    CONF_UPDATE_INTERVAL_MINUTES: DEFAULT_UPDATE_INTERVAL,
+    CONF_SHOW_PANEL: True,
+    **dict.fromkeys(SLOT_KEYS, DEFAULT_SENSOR_COUNT),
+}
 
 
-class PortCanaveralShipsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Port Canaveral Ships."""
+def build_schema(values: dict[str, Any], ship_names: list[str]) -> vol.Schema:
+    """The form shared by setup and options, prefilled with values."""
+    tracked = [normalize_ship_name(s) for s in values.get(CONF_TRACKED_SHIPS, [])]
+    ships = sorted(set(ship_names) | set(tracked))
+    slot_count = NumberSelector(
+        NumberSelectorConfig(min=0, max=MAX_SENSOR_COUNT, step=1, mode=NumberSelectorMode.BOX)
+    )
+    return vol.Schema(
+        {
+            vol.Required(CONF_TRACKED_SHIPS, default=tracked): SelectSelector(
+                SelectSelectorConfig(
+                    options=ships,
+                    multiple=True,
+                    custom_value=True,
+                    sort=True,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            vol.Required(CONF_VESSEL_CLASSES, default=values[CONF_VESSEL_CLASSES]): SelectSelector(
+                SelectSelectorConfig(
+                    options=VALID_VESSEL_CLASSES,
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
+            vol.Required(CONF_TRACKED_BERTHS, default=values[CONF_TRACKED_BERTHS]): SelectSelector(
+                SelectSelectorConfig(
+                    options=ALL_BERTHS, multiple=True, mode=SelectSelectorMode.DROPDOWN
+                )
+            ),
+            vol.Required(CONF_SHOW_PANEL, default=values[CONF_SHOW_PANEL]): BooleanSelector(),
+            vol.Required(
+                CONF_UPDATE_INTERVAL_MINUTES, default=values[CONF_UPDATE_INTERVAL_MINUTES]
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_UPDATE_INTERVAL,
+                    max=240,
+                    step=5,
+                    unit_of_measurement="min",
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+            vol.Required(SECTION_SLOTS): section(
+                vol.Schema(
+                    {
+                        vol.Required(
+                            CONF_TRACK_STATUSES, default=values[CONF_TRACK_STATUSES]
+                        ): SelectSelector(
+                            SelectSelectorConfig(
+                                options=VALID_STATUSES,
+                                multiple=True,
+                                mode=SelectSelectorMode.LIST,
+                            )
+                        ),
+                        **{vol.Required(key, default=values[key]): slot_count for key in SLOT_KEYS},
+                    }
+                ),
+                {"collapsed": True},
+            ),
+        }
+    )
 
-    VERSION = 1
 
-    def __init__(self):
-        """Initialize the config flow."""
-        self._errors = {}
+def flatten(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Turn form input into stored options."""
+    data = {k: v for k, v in user_input.items() if k != SECTION_SLOTS}
+    data.update(user_input.get(SECTION_SLOTS, {}))
+    data[CONF_TRACKED_SHIPS] = sorted(
+        {normalize_ship_name(s) for s in data.get(CONF_TRACKED_SHIPS, []) if s.strip()}
+    )
+    data[CONF_UPDATE_INTERVAL_MINUTES] = int(data[CONF_UPDATE_INTERVAL_MINUTES])
+    for key in SLOT_KEYS:
+        data[key] = int(data[key])
+    return data
 
-    async def async_step_user(self, user_input=None):
-        """
-        Initial step when the user first sets up this integration.
-        """
-        self._errors = {}
 
-        if user_input is not None:
-            # Create a config entry with minimal or empty data,
-            # putting user-editable settings in 'options'.
-            return self.async_create_entry(
-                title="Port Canaveral Ships",
-                data={},  # Or store only a unique_id/credentials if relevant
-                options={
-                    CONF_VESSEL_CLASSES: user_input.get("Vessel Class", DEFAULT_VESSEL_CLASSES),
-                    CONF_TRACK_STATUSES: user_input.get("Status/es to Track", DEFAULT_STATUSES),
-                    CONF_UPDATE_INTERVAL_MINUTES: user_input.get("Refresh Interval (minutes)", DEFAULT_UPDATE_INTERVAL),
-                    CONF_SENSOR_COUNT_IN_PORT: user_input.get("Sensors for In Port", DEFAULT_SENSOR_COUNT),
-                    CONF_SENSOR_COUNT_CONFIRMED: user_input.get("Sensors for Confirmed", DEFAULT_SENSOR_COUNT),
-                    CONF_SENSOR_COUNT_SCHEDULED: user_input.get("Sensors for Scheduled", DEFAULT_SENSOR_COUNT),
-                    CONF_SENSOR_COUNT_DEPARTED: user_input.get("Sensors for Departed", DEFAULT_SENSOR_COUNT),
-                }
+def with_defaults(options: dict[str, Any]) -> dict[str, Any]:
+    """Options merged over defaults, ignoring keys set to None by 0.x bugs."""
+    return {**DEFAULT_OPTIONS, **{k: v for k, v in options.items() if v is not None}}
+
+
+async def _fetch_ship_names(hass: HomeAssistant) -> list[str]:
+    client = PortCanaveralClient(async_get_clientsession(hass))
+    schedule = await client.async_get_schedule(hass.async_add_executor_job)
+    return schedule.vessel_names()
+
+
+class PortCanaveralConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Set up the integration."""
+
+    VERSION = 2
+    MINOR_VERSION = 1
+
+    def __init__(self) -> None:
+        """Start with no known ships."""
+        self._ship_names: list[str] | None = None
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Check the port's site is reachable, then ask for preferences."""
+        if user_input is not None and self._ship_names is not None:
+            return self.async_create_entry(title=NAME, data={}, options=flatten(user_input))
+
+        # First visit, or "Submit" on the error form: (re)try the port's site.
+        try:
+            self._ship_names = await _fetch_ship_names(self.hass)
+        except PortScheduleError as err:
+            _LOGGER.warning("Port schedule unavailable during setup: %s", err)
+            return self.async_show_form(
+                step_id="user", data_schema=vol.Schema({}), errors={"base": "cannot_connect"}
             )
-
-        return await self._show_user_form()
-
-    async def _show_user_form(self):
-        """
-        Show the form for user input.
-        """
-        data_schema = vol.Schema({
-            vol.Optional("Vessel Class", default=DEFAULT_VESSEL_CLASSES): cv.multi_select(VALID_VESSEL_CLASSES),
-            vol.Optional("Status/es to Track", default=DEFAULT_STATUSES): cv.multi_select(VALID_STATUSES),
-            vol.Optional("Refresh Interval (minutes)", default=DEFAULT_UPDATE_INTERVAL):
-                vol.All(vol.Coerce(int), vol.Range(min=15)),
-            vol.Optional("Sensors for In Port", default=DEFAULT_SENSOR_COUNT):
-                vol.All(vol.Coerce(int), vol.Range(min=1)),
-            vol.Optional("Sensors for Confirmed", default=DEFAULT_SENSOR_COUNT):
-                vol.All(vol.Coerce(int), vol.Range(min=1)),
-            vol.Optional("Sensors for Scheduled", default=DEFAULT_SENSOR_COUNT):
-                vol.All(vol.Coerce(int), vol.Range(min=1)),
-            vol.Optional("Sensors for Departed", default=DEFAULT_SENSOR_COUNT):
-                vol.All(vol.Coerce(int), vol.Range(min=1)),
-        })
 
         return self.async_show_form(
             step_id="user",
-            data_schema=data_schema,
-            errors=self._errors,
+            data_schema=build_schema(DEFAULT_OPTIONS, self._ship_names or []),
         )
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry):
-        """Tell HA how to get an Options Flow for this entry."""
-        return PortCanaveralShipsOptionsFlow(config_entry)
+    def async_get_options_flow(config_entry: ConfigEntry) -> PortCanaveralOptionsFlow:
+        """Options are edited with the same form."""
+        return PortCanaveralOptionsFlow()
 
 
-class PortCanaveralShipsOptionsFlow(config_entries.OptionsFlow):
-    """Options flow to adjust settings after initial setup."""
+class PortCanaveralOptionsFlow(OptionsFlowWithReload):
+    """Change preferences; the entry reloads when saved."""
 
-    def __init__(self, config_entry: config_entries.ConfigEntry):
-        """Store the config entry so we can modify it."""
-        self.config_entry = config_entry
-        self._errors = {}
-
-    async def async_step_init(self, user_input=None):
-        """
-        The Options step the user sees when clicking "Configure" on the integration.
-        """
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show the form prefilled with the current options."""
         if user_input is not None:
-            # Update the config entry options, ignoring data
-            return self.async_create_entry(
-                title="",
-                data={},  # data stays empty; we store everything in options
-                options={
-                    CONF_VESSEL_CLASSES: user_input.get("Vessel Class"),
-                    CONF_TRACK_STATUSES: user_input.get("Status/es to Track"),
-                    CONF_UPDATE_INTERVAL_MINUTES: user_input.get("Refresh Interval (minutes)"),
-                    CONF_SENSOR_COUNT_IN_PORT: user_input.get("Sensors for In Port"),
-                    CONF_SENSOR_COUNT_CONFIRMED: user_input.get("Sensors for Confirmed"),
-                    CONF_SENSOR_COUNT_SCHEDULED: user_input.get("Sensors for Scheduled"),
-                    CONF_SENSOR_COUNT_DEPARTED: user_input.get("Sensors for Departed"),
-                }
-            )
+            # For options flows, `data` becomes the entry's new options.
+            return self.async_create_entry(data=flatten(user_input))
 
-        # Grab current settings from entry.options (or fallback to defaults)
-        current_vessel_classes = self.config_entry.options.get(CONF_VESSEL_CLASSES, DEFAULT_VESSEL_CLASSES)
-        current_track_statuses = self.config_entry.options.get(CONF_TRACK_STATUSES, DEFAULT_STATUSES)
-        current_update_interval = self.config_entry.options.get(CONF_UPDATE_INTERVAL_MINUTES, DEFAULT_UPDATE_INTERVAL)
-        current_sensor_in_port = self.config_entry.options.get(CONF_SENSOR_COUNT_IN_PORT, DEFAULT_SENSOR_COUNT)
-        current_sensor_confirmed = self.config_entry.options.get(CONF_SENSOR_COUNT_CONFIRMED, DEFAULT_SENSOR_COUNT)
-        current_sensor_scheduled = self.config_entry.options.get(CONF_SENSOR_COUNT_SCHEDULED, DEFAULT_SENSOR_COUNT)
-        current_sensor_departed = self.config_entry.options.get(CONF_SENSOR_COUNT_DEPARTED, DEFAULT_SENSOR_COUNT)
-
-        data_schema = vol.Schema({
-            vol.Optional("Vessel Class", default=current_vessel_classes): cv.multi_select(VALID_VESSEL_CLASSES),
-            vol.Optional("Status/es to Track", default=current_track_statuses): cv.multi_select(VALID_STATUSES),
-            vol.Optional("Refresh Interval (minutes)", default=current_update_interval):
-                vol.All(vol.Coerce(int), vol.Range(min=15)),
-            vol.Optional("Sensors for In Port", default=current_sensor_in_port):
-                vol.All(vol.Coerce(int), vol.Range(min=1)),
-            vol.Optional("Sensors for Confirmed", default=current_sensor_confirmed):
-                vol.All(vol.Coerce(int), vol.Range(min=1)),
-            vol.Optional("Sensors for Scheduled", default=current_sensor_scheduled):
-                vol.All(vol.Coerce(int), vol.Range(min=1)),
-            vol.Optional("Sensors for Departed", default=current_sensor_departed):
-                vol.All(vol.Coerce(int), vol.Range(min=1)),
-        })
-
+        ship_names: list[str] = []
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        if runtime is not None and runtime.coordinator.data is not None:
+            ship_names = runtime.coordinator.data.vessel_names()
         return self.async_show_form(
             step_id="init",
-            data_schema=data_schema,
-            errors=self._errors,
+            data_schema=build_schema(with_defaults(dict(self.config_entry.options)), ship_names),
         )

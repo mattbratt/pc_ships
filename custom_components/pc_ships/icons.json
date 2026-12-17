@@ -1,0 +1,35 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "ship_in_port": { "default": "mdi:anchor", "state": { "off": "mdi:sail-boat" } }
+    },
+    "calendar": {
+      "schedule": { "default": "mdi:calendar-clock" }
+    },
+    "sensor": {
+      "ships_in_port": { "default": "mdi:ferry" },
+      "arrivals_today": { "default": "mdi:arrow-collapse-down" },
+      "departures_today": { "default": "mdi:arrow-expand-up" },
+      "next_arrival": { "default": "mdi:clock-in" },
+      "next_departure": { "default": "mdi:clock-out" },
+      "slot_in_port": { "default": "mdi:anchor" },
+      "slot_confirmed": { "default": "mdi:calendar-check" },
+      "slot_scheduled": { "default": "mdi:calendar-clock" },
+      "slot_departed": { "default": "mdi:sail-boat" },
+      "berth": { "default": "mdi:dock-window" },
+      "ship_status": {
+        "default": "mdi:ship-wheel",
+        "state": {
+          "in_port": "mdi:anchor",
+          "confirmed": "mdi:calendar-check",
+          "scheduled": "mdi:calendar-clock",
+          "departed": "mdi:sail-boat",
+          "not_scheduled": "mdi:calendar-remove"
+        }
+      },
+      "ship_berth": { "default": "mdi:dock-window" },
+      "ship_next_arrival": { "default": "mdi:clock-in" },
+      "ship_next_departure": { "default": "mdi:clock-out" }
+    }
+  }
+}
