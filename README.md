@@ -1,149 +1,155 @@
-<!-- Icon at the top -->
 <div align="center">
-  <img src="https://github.com/mattbratt/pc_ships/blob/main/images/icon.png" alt="Port Canaveral Ships Icon" width="100"><h1>Port Canaveral Ships</h1>
+  <img src="custom_components/pc_ships/brand/icon.png" alt="" width="96">
+  <h1>Port Canaveral Ships</h1>
+  <p>Live cruise and cargo traffic at Port Canaveral, Florida, in Home Assistant.</p>
 </div>
 
 ![GitHub release (latest by date)](https://img.shields.io/github/v/release/mattbratt/pc_ships?style=flat-square)
-![HACS Compatible](https://img.shields.io/badge/HACS-Compatible-brightgreen?style=flat-square)
-![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Integration-blue?style=flat-square)
+![Downloads](https://img.shields.io/github/downloads/mattbratt/pc_ships/total?style=flat-square)
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.8%2B-blue?style=flat-square)
 
----
+Port Canaveral is one of the busiest cruise ports in the world. This integration reads the port's
+public vessel schedule and gives you:
 
-## About
+- **A Port Canaveral panel** in the sidebar, with no extra cards to install:
+  - **Now**: a live countdown to the next sailing, the next arrival, the afternoon sail-away
+    window with a Jetty Park viewing estimate, today's numbers and your followed ships.
+  - **Berths**: every cruise terminal and cargo berth, who is alongside and for how long.
+  - **Timeline**: a 24 hour, 72 hour or 7 day Gantt of berth use, with night shading.
+  - **Schedule**: searchable, filterable arrivals, ships in port and departures.
+  - A detail sheet for every ship: photo, flag, length, draft, countdown, every visit in the
+    schedule window and port services. Ships without a photo get a drawn silhouette of the right
+    type and length.
+- **Followed ships**: pick any ship (from the options or with the ☆ in the panel) and it becomes a
+  device with status, berth, next arrival, next departure and an in-port binary sensor.
+- **Berth sensors** that show which ship is at a terminal and who is next.
+- **Port summary sensors**: ships in port, arrivals and departures today, next arrival and next
+  departure.
+- **A calendar** of every visit, from arrival to departure.
+- **A dashboard card** and **a ready-made dashboard** for your own dashboards.
 
-**Port Canaveral Ships** fetches real-time data from Port Canaveral, Florida — one of the busiest cruise ship ports in the world. 
-
-<img src="https://github.com/mattbratt/pc_ships/blob/main/images/port_canaveral_map.png" alt="Port Canaveral Ships Icon" width="400">
-
-
-
-Track cargo ships, passenger ships, or both, tailored to your preferences. Know who is leaving first, arriving next, and which berth they're using — right in your smart home. A full visual **PC Ships** dashboard is automatically installed, complete with ship images and flag icons.
-
-It is tightly integrated with [Home Assistant](https://www.home-assistant.io/) and most easily installed through [HACS](https://hacs.xyz/).
-
-<img width="1599" height="810" alt="image" src="https://github.com/user-attachments/assets/8620090d-ef43-43be-8dbe-d365d1da6812" />
-
-
-### Configuration Options
-During setup, customize your tracking with these options:
-
-<div align="center">
-  <img src="https://github.com/mattbratt/pc_ships/blob/main/images/pc_ships_config.png" alt="Config Screenshot" width="400">
-</div>
-
-Stick with the defaults for simplicity, or customize them—such as selecting all statuses instead of just "In Port" and "Confirmed." Here's what each status means:
-
-- **In Port**: Ships currently docked at a berth.
-- **Confirmed**: Ships with validated arrivals.
-- **Scheduled**: Ships slated to arrive, aiding berth management.
-- **Departed**: Ships that recently left the port.
-
----
-
-## PC Ships Dashboard (New in versions 0.2.x and later!)
-
-<img width="1599" height="810" alt="image" src="https://github.com/user-attachments/assets/d1a10109-47b9-479a-bfd7-16855d78b352" />
-
-When you configure the integration, a **PC Ships** Lovelace dashboard is automatically written to Home Assistant storage and registered in your sidebar. It shows ships grouped by status — Departing Next (hero card), In Port, and Confirmed Arrivals — with ship photos, flag images, berth assignments, and schedule details.
-
-> [!IMPORTANT]
-> After completing setup, you **must restart Home Assistant once** for the PC Ships dashboard to appear in the sidebar.
-> Home Assistant will **not** prompt you to do this — it is a required but silent step.
-> Go to **Settings → System → Restart** to trigger it.
-
-### Dashboard Prerequisites
-
-The dashboard requires two **HACS Frontend** plugins — install both via HACS before using the dashboard:
-
-| Plugin | HACS Name | Used for |
-|---|---|---|
-| [Button Card](https://github.com/custom-cards/button-card) | `button-card` | Ship card layout |
-| [Card Mod](https://github.com/thomasloven/lovelace-card-mod) | `card-mod` | Card styling |
-
-### How It Works
-
-- Ship images are loaded from `/pc_ships/images/ships/` — matched automatically by vessel name (uppercase, no spaces)
-- Flag images are loaded from `/pc_ships/images/flags/` — matched by the sensor's `flag_code` attribute (ISO-2 country code)
-- Slots with no ship data are hidden automatically
-- The dashboard is never overwritten or removed when you uninstall the integration — any customizations you make are preserved
-
-### Ship Images
-
-Images are included for most passenger ships that regularly visit Port Canaveral. However, not all ships are covered — new vessels are added to the fleet and existing ships are sometimes repositioned to other ports. To add a missing ship, place a `.png` file named after the vessel (uppercase, spaces removed) in `custom_components/pc_ships/www/images/ships/`.
-
----
+All times are correct for your time zone. The port publishes Eastern time; Home Assistant shows
+it in the zone set in your profile (server or browser time).
 
 ## Installation
 
-### Option 1: HACS (Highly Recommended)
-The easiest way to get started:
+### Marketplace
 
-> **Before you begin:** Install [Button Card](https://github.com/custom-cards/button-card) and [Card Mod](https://github.com/thomasloven/lovelace-card-mod) from HACS **Frontend** — the PC Ships dashboard requires both.
+1. Open **Settings > Marketplace** in Home Assistant, search for **Port Canaveral Ships** and
+   download it.
+2. Restart Home Assistant.
+3. [Add the integration](https://my.home-assistant.io/redirect/config_flow_start/?domain=pc_ships)
+   or go to **Settings > Devices & services > Add integration** and search for *Port Canaveral*.
 
-1. Open **HACS** in Home Assistant.
-2. Search for *"Port Canaveral Ships"* in the Integrations section (check "Available for download" or "New").
-3. Click **Download**.
-4. Navigate to **Settings > Devices & Services** in Home Assistant.
-5. Click the blue **+ Add Integration** button.
-6. Search for "Ships," then select **Port Canaveral Ships**.
-7. Configure your preferences: statuses, retrieval intervals, and ship counts per status.
-8. **Restart Home Assistant** — go to **Settings → System → Restart**. The PC Ships dashboard will appear in your sidebar after the restart. Home Assistant will not prompt you for this — the restart is required but silent.
+On Home Assistant releases before the built-in Marketplace, use HACS: add this repository as a
+custom repository of type *Integration*, then follow the same steps.
 
-### Option 2: Manual Installation
-For the hands-on folks:
+### Manual
 
-1. Download all files from `/custom_components/pc_ships` in this repo.
-2. Place them in your Home Assistant's `/custom_components/pc_ships` directory.
-3. Go to **Settings > Devices & Services**.
-4. Click **+ Add Integration**, search "Ships," and select **Port Canaveral Ships**.
-5. Set up statuses, intervals, and ship counts (e.g., defaults: In Port: 15, Confirmed: 15, Scheduled: 15, Departed: 15).
+Download `pc_ships.zip` from the [latest release](https://github.com/mattbratt/pc_ships/releases/latest),
+unzip it into `config/custom_components/pc_ships`, restart Home Assistant and add the integration.
 
----
+## Options
 
-## Entities Created
+Everything can be changed later under **Settings > Devices & services > Port Canaveral Ships >
+Configure**. Changes apply without a restart.
 
-Entities vary based on your chosen statuses and sensor counts. For example, selecting "In Port" and "Confirmed" with 2 sensors each creates:
+| Option | What it does |
+| --- | --- |
+| Ships to follow | Each ship becomes a device with its own entities. The list is filled from the current schedule, and you can type any name. |
+| Vessel classes | Passenger, cargo or both, for the sensors and the calendar. The panel always shows everything, with filters. |
+| Berth sensors | Cruise terminals and cargo berths to make berth sensors for. |
+| Show the Port Canaveral panel | Adds **Port Canaveral** to the sidebar. |
+| Refresh interval | How often to read the schedule (15 to 240 minutes, default 20). |
+| Ranked sensors (optional) | Sensors such as *In port 1* that hold the Nth ship with a status. Off by default. |
 
-- `sensor.port_canaveral_ships_in_port_1`
-- `sensor.port_canaveral_ships_in_port_2`
-- `sensor.port_canaveral_ships_confirmed_1`
-- `sensor.port_canaveral_ships_confirmed_2`
+## Entities
 
----
+| Entity | State |
+| --- | --- |
+| `sensor.port_canaveral_ships_ships_in_port` | Number of ships alongside |
+| `sensor.port_canaveral_ships_arrivals_today`, `..._departures_today` | Counts for today |
+| `sensor.port_canaveral_ships_next_arrival`, `..._next_departure` | Timestamp, with the ship in the attributes |
+| `sensor.port_canaveral_ships_berth_ct10` (one per chosen berth) | Ship alongside, or *Vacant* |
+| `calendar.port_canaveral_ships_ship_schedule` | Every visit as an event |
+| `sensor.<ship>_status` | In port, confirmed, scheduled, departed or not scheduled |
+| `sensor.<ship>_berth`, `sensor.<ship>_next_arrival`, `sensor.<ship>_next_departure` | Per followed ship |
+| `binary_sensor.<ship>_in_port` | On while the ship is alongside |
 
-## Entity Attributes
+Visit attributes are `vessel`, `status`, `berth`, `arrival`, `departure` (ISO 8601 in your time
+zone), `cargo_type`, `vessel_class`, `operation`, `flag`, `flag_code`, `length_ft`, `draft_ft`,
+`is_tug` and `image_key`.
 
-Each sensor comes packed with details:
+### Automation ideas
 
-| Attribute          | Description                          | Example Value            |
-|--------------------|--------------------------------------|--------------------------|
-| **Status Type**    | Ship's status category              | In Port, Confirmed, etc. |
-| **Sensor Slot**    | Sensor number                       | 1, 2, etc.              |
-| **Last Updated**   | Timestamp of last update            | Feb 22, 2025, 10:07 AM  |
-| **Vessel**         | Ship name                           | Icon of the Seas        |
-| **Status**         | Matches Status Type                 | In Port                 |
-| **Cargo Type**     | Cargo onboard                       | Containers              |
-| **Vessel Class**   | Ship type                           | Cargo or Passenger      |
-| **Flag**           | Country of registration             | Bahamas                 |
-| **Flag Code**      | ISO-2 country code for flag image   | bs, us, pa              |
-| **Berth**          | Assigned berth                      | CT-10                   |
-| **Arrival Date**   | Date of arrival                     | 02/21/2025              |
-| **Arrival Time**   | Time of arrival (24-hour)           | 03:00                   |
-| **Departure Date** | Date of departure                   | 02/21/2025              |
-| **Departure Time** | Time of departure (24-hour)         | 03:00                   |
-| **Is Tug Boat**    | Tug boat indicator (TG prefix)      | True / False            |
-| **Others**         | Additional metadata                 | Last Changed, etc.      |
+```yaml
+# Tell me when a ship I follow is an hour from sailing.
+triggers:
+  - trigger: time
+    at:
+      entity_id: sensor.disney_wish_next_departure
+      offset: "-01:00:00"
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      message: "Disney Wish sails from Port Canaveral in an hour."
+```
 
----
+## Dashboard card
 
-## Update Interval
+The card is loaded for you. In a dashboard, choose **Add card > Port Canaveral Ships**:
 
-The default update interval is **20 minutes**, with a minimum of **15 minutes** enforced to avoid overloading the system. Adjust as needed during setup.
+```yaml
+type: custom:pc-ships-card
+mode: next-departure   # next-departure, in-port or tracked-ship
+ship: Disney Wish      # for tracked-ship
+passenger_only: true
+show_photo: true
+max_rows: 5
+```
 
-The auto-installed **PC Ships** dashboard is the recommended way to visualize your ship data — see the [PC Ships Dashboard](#pc-ships-dashboard) section above.
+For a complete dashboard, create a new dashboard, open its raw configuration editor and use:
 
----
+```yaml
+strategy:
+  type: custom:pc-ships
+```
 
-<div align="center">
-  <strong>---</strong>
-</div>
+## Ship photos
+
+Photos are included for most ships that call at Port Canaveral regularly. To add or replace one,
+put a PNG with a transparent background in `config/custom_components/pc_ships/www/images/user/`,
+named after the ship in capitals with no spaces or punctuation, for example
+`HARMONYOFTHESEAS.png`. Photos there survive updates. They are picked up when the integration
+reloads.
+
+## Upgrading from 0.x
+
+2026.12 is a clean break from the 0.x dashboard. See the [changelog](CHANGELOG.md) for everything that changed.
+
+- The **PC Ships** dashboard is replaced by the Port Canaveral panel, which needs no Button Card
+  or Card Mod. A repair under **Settings > System > Repairs** reminds you to delete the old
+  dashboard under **Settings > Dashboards**.
+- Ranked sensors (*In Port 1*, *Confirmed 2*, ...) are now optional, and existing ones keep their
+  entity IDs. An empty one is *unknown* instead of `No Data`, and the `arrival_date`,
+  `arrival_time`, `departure_date` and `departure_time` attributes are replaced by ISO 8601
+  `arrival` and `departure`.
+- Your options carry over. No restart is needed after setup.
+
+## Data source
+
+Data comes from the [Port Canaveral vessel schedule](https://www.portcanaveral.com/). It is
+published by the port and may change at short notice; don't use this integration for navigation
+or anything safety related. This project isn't affiliated with Canaveral Port Authority.
+
+## Development
+
+```bash
+uv venv && uv pip install -r requirements_test.txt
+pytest
+ruff check custom_components tests
+```
+
+To release, set `version` in `custom_components/pc_ships/manifest.json`, then publish a GitHub
+release tagged with the same version (for example `v1.0.0`). The release workflow attaches
+`pc_ships.zip`, which the Marketplace installs and counts downloads of.

@@ -1,0 +1,154 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Port Canaveral Ships",
+        "description": "Follow cruise and cargo ships at Port Canaveral, Florida. Times are published by the port in Eastern time and shown in your own time zone.",
+        "data": {
+          "tracked_ships": "Ships to follow",
+          "vessel_classes": "Vessel classes",
+          "tracked_berths": "Berth sensors",
+          "show_panel": "Show the Port Canaveral panel in the sidebar",
+          "update_interval_minutes": "Refresh interval"
+        },
+        "data_description": {
+          "tracked_ships": "Each ship you follow gets a device with its status, berth, next arrival, next departure and an in-port sensor. Pick from the current schedule or type a name.",
+          "vessel_classes": "Which ships the summary sensors, slot sensors and calendar include.",
+          "tracked_berths": "One sensor per berth showing the ship alongside and who is next.",
+          "show_panel": "A full-screen view of the port: live countdowns, berth board, timeline and schedule.",
+          "update_interval_minutes": "How often to check the port's schedule. The port updates it a few times an hour."
+        },
+        "sections": {
+          "slot_sensors": {
+            "name": "Ranked sensors (optional)",
+            "description": "Sensors such as \"In port 1\" that hold the Nth ship with a status, handy for simple dashboards and templates. Pick the statuses you want; set a count to 0 to skip one.",
+            "data": {
+              "track_statuses": "Statuses",
+              "sensor_count_in_port": "In Port sensors",
+              "sensor_count_confirmed": "Confirmed sensors",
+              "sensor_count_scheduled": "Scheduled sensors",
+              "sensor_count_departed": "Departed sensors"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The Port Canaveral schedule could not be reached. Check your internet connection and select Submit to try again."
+    },
+    "abort": {
+      "single_instance_allowed": "Port Canaveral Ships is already set up. Use Configure on the integration to change it."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Port Canaveral Ships",
+        "data": {
+          "tracked_ships": "Ships to follow",
+          "vessel_classes": "Vessel classes",
+          "tracked_berths": "Berth sensors",
+          "show_panel": "Show the Port Canaveral panel in the sidebar",
+          "update_interval_minutes": "Refresh interval"
+        },
+        "data_description": {
+          "tracked_ships": "Each ship you follow gets a device with its status, berth, next arrival, next departure and an in-port sensor. Pick from the current schedule or type a name.",
+          "vessel_classes": "Which ships the summary sensors, slot sensors and calendar include.",
+          "tracked_berths": "One sensor per berth showing the ship alongside and who is next.",
+          "show_panel": "A full-screen view of the port: live countdowns, berth board, timeline and schedule.",
+          "update_interval_minutes": "How often to check the port's schedule. The port updates it a few times an hour."
+        },
+        "sections": {
+          "slot_sensors": {
+            "name": "Ranked sensors (optional)",
+            "description": "Sensors such as \"In port 1\" that hold the Nth ship with a status, handy for simple dashboards and templates. Pick the statuses you want; set a count to 0 to skip one.",
+            "data": {
+              "track_statuses": "Statuses",
+              "sensor_count_in_port": "In Port sensors",
+              "sensor_count_confirmed": "Confirmed sensors",
+              "sensor_count_scheduled": "Scheduled sensors",
+              "sensor_count_departed": "Departed sensors"
+            }
+          }
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "ship_in_port": {
+        "name": "In port"
+      }
+    },
+    "calendar": {
+      "schedule": {
+        "name": "Ship schedule"
+      }
+    },
+    "sensor": {
+      "ships_in_port": {
+        "name": "Ships in port",
+        "unit_of_measurement": "ships"
+      },
+      "arrivals_today": {
+        "name": "Arrivals today",
+        "unit_of_measurement": "ships"
+      },
+      "departures_today": {
+        "name": "Departures today",
+        "unit_of_measurement": "ships"
+      },
+      "next_arrival": {
+        "name": "Next arrival"
+      },
+      "next_departure": {
+        "name": "Next departure"
+      },
+      "slot_in_port": {
+        "name": "In port {slot}"
+      },
+      "slot_confirmed": {
+        "name": "Confirmed {slot}"
+      },
+      "slot_scheduled": {
+        "name": "Scheduled {slot}"
+      },
+      "slot_departed": {
+        "name": "Departed {slot}"
+      },
+      "berth": {
+        "name": "Berth {berth}"
+      },
+      "ship_status": {
+        "name": "Status",
+        "state": {
+          "in_port": "In port",
+          "confirmed": "Confirmed",
+          "scheduled": "Scheduled",
+          "departed": "Departed",
+          "not_scheduled": "Not scheduled"
+        }
+      },
+      "ship_berth": {
+        "name": "Berth"
+      },
+      "ship_next_arrival": {
+        "name": "Next arrival"
+      },
+      "ship_next_departure": {
+        "name": "Next departure"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Could not update the Port Canaveral schedule: {error}"
+    }
+  },
+  "issues": {
+    "legacy_dashboard": {
+      "title": "The old PC Ships dashboard is retired",
+      "description": "Port Canaveral Ships 2026.12 replaces the \"PC Ships\" dashboard with the new Port Canaveral panel in the sidebar, which needs no extra cards. The old dashboard used entities and attributes that no longer exist, so its cards may show errors.\n\nDelete it under **Settings > Dashboards > PC Ships > Delete**. If you also installed Button Card and Card Mod only for it, you can remove those too."
+    }
+  }
+}
