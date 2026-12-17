@@ -1,17 +1,29 @@
 {
   "domain": "pc_ships",
   "name": "Port Canaveral Ships",
-  "codeowners": ["@mattbratt"],
+  "categories": [
+    "vehicles_transport"
+  ],
+  "codeowners": [
+    "@mattbratt"
+  ],
   "config_flow": true,
-  "dependencies": ["http", "lovelace"],
+  "connectivity": [
+    "cloud"
+  ],
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/mattbratt/pc_ships",
+  "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/mattbratt/pc_ships/issues",
-  "quality_scale": "custom",
   "requirements": [
-    "requests>=2.28.0",
-    "beautifulsoup4>=4.11.0"
+    "beautifulsoup4>=4.12.0"
   ],
   "single_config_entry": true,
-  "version": "0.2.6"
+  "version": "2026.12.0"
 }

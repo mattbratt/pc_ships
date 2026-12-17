@@ -1,114 +1,181 @@
-"""Initialize the Port Canaveral Ships integration."""
+"""The Port Canaveral Ships integration."""
+
+from __future__ import annotations
+
+import json
 import logging
-import yaml
-from datetime import timedelta
 from pathlib import Path
 
+from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    CARD_FILENAME,
+    CONF_SHOW_PANEL,
+    CONF_TRACKED_BERTHS,
+    CONF_TRACKED_SHIPS,
+    DEFAULT_BERTHS,
     DOMAIN,
-    CONF_TRACK_STATUSES,
-    CONF_UPDATE_INTERVAL_MINUTES,
-    CONF_VESSEL_CLASSES,
-    DEFAULT_STATUSES,
-    DEFAULT_UPDATE_INTERVAL,
-    DEFAULT_VESSEL_CLASSES,
+    PANEL_COMPONENT,
+    PANEL_FILENAME,
+    PANEL_ICON,
+    PANEL_TITLE,
+    PANEL_URL_PATH,
+    SIGNAL_DATA_UPDATED,
+    URL_BASE,
 )
-from .coordinator import PortCanaveralShipsCoordinator
+from .coordinator import (
+    PortCanaveralConfigEntry,
+    PortCanaveralCoordinator,
+    PortCanaveralRuntimeData,
+)
+from .websocket import async_register_websocket
 
 _LOGGER = logging.getLogger(__name__)
 
-_WWW_REGISTERED = False
-_DASHBOARD_URL_PATH = "pc-ships"
-_DASHBOARDS_STORAGE_KEY = "lovelace_dashboards"
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+_WWW = Path(__file__).parent / "www"
+_FRONTEND_KEY = f"{DOMAIN}_frontend"
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Port Canaveral Ships from a config entry."""
-    global _WWW_REGISTERED
-    if not _WWW_REGISTERED:
-        www_path = Path(__file__).parent / "www"
-        await hass.http.async_register_static_paths(
-            [StaticPathConfig("/pc_ships", str(www_path), False)]
-        )
-        _WWW_REGISTERED = True
-        _LOGGER.debug("Registered static path /pc_ships -> %s", www_path)
+def _read_version() -> str:
+    manifest = Path(__file__).parent / "manifest.json"
+    return json.loads(manifest.read_text(encoding="utf-8"))["version"]
 
-    track_statuses = entry.options.get(CONF_TRACK_STATUSES, DEFAULT_STATUSES)
-    update_interval_minutes = entry.options.get(CONF_UPDATE_INTERVAL_MINUTES, DEFAULT_UPDATE_INTERVAL)
-    vessel_classes = entry.options.get(CONF_VESSEL_CLASSES, DEFAULT_VESSEL_CLASSES)
 
-    coordinator = PortCanaveralShipsCoordinator(
-        hass,
-        track_statuses=track_statuses,
-        vessel_classes=vessel_classes,
-        update_interval=timedelta(minutes=update_interval_minutes),
-    )
+def _list_ship_images() -> dict[str, str]:
+    """Ship photo names, bundled ones plus any the user added.
 
-    hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = coordinator
+    User photos live in www/images/user/ (kept across updates by the
+    Marketplace's persistent_directory) and win over bundled ones.
+    """
+    images: dict[str, str] = {}
+    for folder in ("ships", "user"):
+        for path in (_WWW / "images" / folder).glob("*.png"):
+            images[path.stem] = f"{URL_BASE}/images/{folder}/{path.name}"
+    return images
 
-    await coordinator.async_config_entry_first_refresh()
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
 
-    hass.async_create_task(_async_create_dashboard(hass))
-
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the static files and websocket API once per run."""
+    async_register_websocket(hass)
     return True
 
 
-async def _async_create_dashboard(hass: HomeAssistant) -> None:
-    """Write the PC Ships dashboard to HA storage if it doesn't already exist.
+async def _async_register_frontend(hass: HomeAssistant, entry: PortCanaveralConfigEntry) -> None:
+    """Serve images and scripts; register the card and the sidebar panel.
 
-    The dashboard appears in the sidebar after the next HA restart (one-time only).
-    It is never overwritten or removed on unload, preserving any user customisations.
+    These stay registered across entry reloads, so following a ship from the
+    panel (which reloads the entry) never pulls the panel out from under the
+    user. They are removed when the entry is deleted or the panel switched off.
     """
-    # Check if already registered in persistent storage — avoids a restart loop
-    dashboards_store = Store(hass, 1, _DASHBOARDS_STORAGE_KEY)
-    registry = await dashboards_store.async_load() or {}
-    items = registry.get("items", [])
+    state: dict = hass.data.setdefault(_FRONTEND_KEY, {})
+    version = await hass.async_add_executor_job(_read_version)
 
-    if any(item.get("url_path") == _DASHBOARD_URL_PATH for item in items):
-        _LOGGER.debug("PC Ships dashboard already registered in storage")
-        return
+    if not state.get("static"):
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(URL_BASE, str(_WWW), cache_headers=False)]
+        )
+        state["static"] = True
 
-    # Load the bundled default config
-    config_file = Path(__file__).parent / "pc_ships_default.yaml"
+    if not state.get("card"):
+        card_url = f"{URL_BASE}/frontend/{CARD_FILENAME}?v={version}"
+        frontend.add_extra_js_url(hass, card_url)
+        state["card"] = card_url
 
-    def _load_yaml():
-        with open(config_file, encoding="utf-8") as f:
-            return yaml.safe_load(f)
-
-    config = await hass.async_add_executor_job(_load_yaml)
-
-    # Write the dashboard config
-    config_store = Store(hass, 1, f"lovelace.{_DASHBOARD_URL_PATH}")
-    await config_store.async_save({"config": config})
-
-    # Register the dashboard in the lovelace dashboards registry
-    items.append({
-        "id": _DASHBOARD_URL_PATH,
-        "url_path": _DASHBOARD_URL_PATH,
-        "title": "PC Ships",
-        "icon": "mdi:ferry",
-        "show_in_sidebar": True,
-        "require_admin": False,
-        "mode": "storage",
-    })
-    registry["items"] = items
-    await dashboards_store.async_save(registry)
-
-    _LOGGER.warning(
-        "PC Ships dashboard registered. Restart Home Assistant once for it to appear in the sidebar."
-    )
+    want_panel = entry.options.get(CONF_SHOW_PANEL, True)
+    if want_panel and not state.get("panel"):
+        await panel_custom.async_register_panel(
+            hass,
+            frontend_url_path=PANEL_URL_PATH,
+            webcomponent_name=PANEL_COMPONENT,
+            sidebar_title=PANEL_TITLE,
+            sidebar_icon=PANEL_ICON,
+            module_url=f"{URL_BASE}/frontend/{PANEL_FILENAME}?v={version}",
+            embed_iframe=False,
+            require_admin=False,
+        )
+        state["panel"] = True
+    elif not want_panel and state.get("panel"):
+        _remove_panel(hass)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload a config entry. The dashboard is left intact for the user."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, ["sensor"])
-    if unload_ok:
-        hass.data[DOMAIN].pop(entry.entry_id)
-    return unload_ok
+@callback
+def _remove_panel(hass: HomeAssistant) -> None:
+    state: dict = hass.data.setdefault(_FRONTEND_KEY, {})
+    if state.pop("panel", False):
+        frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: PortCanaveralConfigEntry) -> None:
+    """The integration was deleted: take the panel and card away."""
+    _remove_panel(hass)
+    state: dict = hass.data.setdefault(_FRONTEND_KEY, {})
+    if card_url := state.pop("card", None):
+        frontend.remove_extra_js_url(hass, card_url)
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: PortCanaveralConfigEntry) -> bool:
+    """Set up Port Canaveral Ships from a config entry."""
+    coordinator = PortCanaveralCoordinator(hass, entry)
+    await coordinator.async_config_entry_first_refresh()
+
+    images = await hass.async_add_executor_job(_list_ship_images)
+    entry.runtime_data = PortCanaveralRuntimeData(coordinator=coordinator, ship_images=images)
+
+    @callback
+    def _notify() -> None:
+        async_dispatcher_send(hass, SIGNAL_DATA_UPDATED)
+
+    entry.async_on_unload(coordinator.async_add_listener(_notify))
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await _async_register_frontend(hass, entry)
+    _notify()
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: PortCanaveralConfigEntry) -> bool:
+    """Unload a config entry."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        async_dispatcher_send(hass, SIGNAL_DATA_UPDATED)
+    return unloaded
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: PortCanaveralConfigEntry) -> bool:
+    """Upgrade entries made by 0.x (version 1) to version 2.
+
+    Options carry over; 2026.12 adds followed ships, berth sensors and the panel.
+    0.x also wrote a "PC Ships" dashboard into Home Assistant's storage; 2026.12
+    replaces it with the panel, so a repair tells the user it can be deleted.
+    """
+    if entry.version > 2:
+        return False
+    if entry.version == 1:
+        options = {
+            CONF_TRACKED_SHIPS: [],
+            CONF_TRACKED_BERTHS: list(DEFAULT_BERTHS),
+            CONF_SHOW_PANEL: True,
+            **entry.options,
+        }
+        hass.config_entries.async_update_entry(entry, options=options, version=2, minor_version=1)
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            "legacy_dashboard",
+            is_fixable=False,
+            is_persistent=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="legacy_dashboard",
+            learn_more_url="https://github.com/mattbratt/pc_ships#upgrading-from-0x",
+        )
+        _LOGGER.info("Migrated Port Canaveral Ships entry to version 2")
+    return True

@@ -1,0 +1,35 @@
+name: Release
+
+# Publishing a GitHub release attaches pc_ships.zip, which the Marketplace
+# installs and whose download_count it shows as the download counter.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the tag matches manifest.json
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION=$(jq -r .version custom_components/pc_ships/manifest.json)
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match manifest version $VERSION"
+            exit 1
+          fi
+
+      - name: Build pc_ships.zip
+        run: |
+          cd custom_components/pc_ships
+          zip -r "$GITHUB_WORKSPACE/pc_ships.zip" . -x "__pycache__/*" "*.pyc"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" pc_ships.zip --clobber
