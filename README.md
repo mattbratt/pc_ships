@@ -1,35 +1,105 @@
 <div align="center">
   <img src="custom_components/pc_ships/brand/icon.png" alt="" width="96">
   <h1>Port Canaveral Ships</h1>
-  <p>Live cruise and cargo traffic at Port Canaveral, Florida, in Home Assistant.</p>
+  <p><strong>Live cruise and cargo traffic at Port Canaveral, Florida, in Home Assistant.</strong></p>
+
+  <a href="https://github.com/mattbratt/pc_ships/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/mattbratt/pc_ships?style=flat-square"></a>
+  <img alt="Downloads" src="https://img.shields.io/github/downloads/mattbratt/pc_ships/total?style=flat-square">
+  <img alt="Home Assistant 2025.8 or later" src="https://img.shields.io/badge/Home%20Assistant-2025.8%2B-blue?style=flat-square">
 </div>
 
-![GitHub release (latest by date)](https://img.shields.io/github/v/release/mattbratt/pc_ships?style=flat-square)
-![Downloads](https://img.shields.io/github/downloads/mattbratt/pc_ships/total?style=flat-square)
-![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.8%2B-blue?style=flat-square)
+<br>
+
+<p align="center">
+  <img src="images/screenshots/hero.png" alt="The Port Canaveral panel in Home Assistant on desktop and phone: Sky Princess departs in 24 minutes, the next arrival is Norwegian Getaway, and four cruise ships leave between 3:30 and 4:15 PM.">
+</p>
 
 Port Canaveral is one of the busiest cruise ports in the world. This integration reads the port's
-public vessel schedule and gives you:
+public vessel schedule and brings it into Home Assistant:
 
-- **A Port Canaveral panel** in the sidebar, with no extra cards to install:
-  - **Now**: a live countdown to the next sailing, the next arrival, the afternoon sail-away
-    window with a Jetty Park viewing estimate, today's numbers and your followed ships.
-  - **Berths**: every cruise terminal and cargo berth, who is alongside and for how long.
-  - **Timeline**: a 24 hour, 72 hour or 7 day Gantt of berth use, with night shading.
-  - **Schedule**: searchable, filterable arrivals, ships in port and departures.
-  - A detail sheet for every ship: photo, flag, length, draft, countdown, every visit in the
-    schedule window and port services. Ships without a photo get a drawn silhouette of the right
-    type and length.
-- **Followed ships**: pick any ship (from the options or with the ☆ in the panel) and it becomes a
-  device with status, berth, next arrival, next departure and an in-port binary sensor.
-- **Berth sensors** that show which ship is at a terminal and who is next.
-- **Port summary sensors**: ships in port, arrivals and departures today, next arrival and next
-  departure.
-- **A calendar** of every visit, from arrival to departure.
-- **A dashboard card** and **a ready-made dashboard** for your own dashboards.
+- 🛳️ **A Port Canaveral panel** in the sidebar: live countdowns, a berth board, a timeline and the
+  full schedule. Nothing extra to install.
+- ⭐ **Follow any ship.** Each one becomes a device with its status, berth, arrival and departure
+  times, ready for automations.
+- ⚓ **Berth and port sensors**: who is at each terminal, how many ships are in, what's next.
+- 📅 **A calendar** of every visit.
+- 🧩 **A dashboard card** and **a ready-made dashboard** for your own dashboards.
+- 🕒 **Correct times in your time zone.** The port publishes Eastern time; you see your own.
 
-All times are correct for your time zone. The port publishes Eastern time; Home Assistant shows
-it in the zone set in your profile (server or browser time).
+## A tour
+
+### Now
+
+The next sailing, counted down to the second, with the ship's photo, flag and berth. Beside it are
+the next arrival and the ones after. The **sail-away** card groups the afternoon departures and
+estimates the best viewing window from Jetty Park. A ring marks a ship that leaves within two
+hours, and a *Night sailing* badge marks a departure after dark.
+
+### Berths
+
+Every cruise terminal and cargo berth at a glance: who is alongside, since when, how long until
+they sail, and who is next at an empty berth.
+
+<p align="center"><img src="images/screenshots/berths.png" alt="The Berths view: five of six cruise terminals occupied by Utopia of the Seas, Carnival Glory, Explorer of the Seas, Sky Princess and Disney Wish, each with a progress bar from arrival to departure, and the cargo berths below."></p>
+
+### Timeline
+
+Berth use over 24 hours, 72 hours or 7 days, with night shading and a "now" line. Cargo berths fold
+away until you want them.
+
+<p align="center"><img src="images/screenshots/timeline.png" alt="The Timeline view: bars for each ship at each cruise terminal across three days, with a blue line at 11:20 AM."></p>
+
+### Schedule
+
+Every upcoming arrival, ship in port and departure, grouped by day. Search by ship, berth, flag or
+cargo, and filter to passenger ships, cargo, tugs or the ships you follow. Tap ☆ to follow a ship.
+
+<p align="center"><img src="images/screenshots/schedule.png" alt="The Schedule view listing upcoming visits by day with status, times, ship, berth, cargo type and length, and stars to follow ships."></p>
+
+### Every ship, photo or not
+
+Tap any ship for its details: flag, length, draft, a countdown, every visit in the schedule and
+the port services. Photos are included for the ships that call most often. A ship without one gets
+a drawn silhouette of the right type (cruise, cargo or tug), scaled to its length, with its
+initials.
+
+<p align="center"><img src="images/screenshots/photo-or-silhouette.png" alt="Two ship detail sheets side by side: Sky Princess with its photo, and the cargo ship Paleisgracht with a drawn silhouette, initials and length." width="760"></p>
+
+### Light or dark, desktop or phone
+
+The panel follows your Home Assistant theme and fits any screen. On a phone the tabs move to the
+bottom, and ship details open as a sheet you can swipe away.
+
+<table>
+  <tr>
+    <td width="60%"><img src="images/screenshots/now-light.png" alt="The Now view in the light theme."></td>
+    <td width="40%"><img src="images/screenshots/phones.png" alt="The panel on a phone: the Now view in dark mode and the Berths view in light mode."></td>
+  </tr>
+</table>
+
+### Follow a ship
+
+Pick ships in the options or tap ☆ in the panel. Each one becomes a device with status, berth,
+next arrival and next departure sensors and an in-port binary sensor, so you can be told when your
+ship comes in.
+
+<p align="center"><img src="images/screenshots/device.png" alt="The Sky Princess device page in Home Assistant with berth, in port, next arrival, next departure and status sensors."></p>
+
+### Calendar
+
+Every visit as an event from arrival to departure, in Home Assistant's calendar and any calendar
+card.
+
+<p align="center"><img src="images/screenshots/calendar.png" alt="Home Assistant's calendar in list view showing a week of ship visits, such as Sky Princess at CT06 from 5:15 AM to 3:30 PM."></p>
+
+### Cards and a ready-made dashboard
+
+Put the next departure, the ships in port or a ship you follow on any dashboard with the
+**Port Canaveral Ships** card. Or let the integration build a whole dashboard for you.
+
+<p align="center"><img src="images/screenshots/cards.png" alt="Dashboard cards: next departure with a photo and countdown, ships in port, and two followed-ship cards."></p>
+
+<p align="center"><img src="images/screenshots/strategy.png" alt="The ready-made dashboard: next departure, ships in port, summary tiles, the calendar and your followed ships."></p>
 
 ## Installation
 
@@ -51,6 +121,8 @@ unzip it into `config/custom_components/pc_ships`, restart Home Assistant and ad
 
 ## Options
 
+<img src="images/screenshots/options.png" alt="The options dialog: ships to follow, vessel classes, berth sensors, the panel switch, the refresh interval and optional ranked sensors." width="380" align="right">
+
 Everything can be changed later under **Settings > Devices & services > Port Canaveral Ships >
 Configure**. Changes apply without a restart.
 
@@ -62,6 +134,8 @@ Configure**. Changes apply without a restart.
 | Show the Port Canaveral panel | Adds **Port Canaveral** to the sidebar. |
 | Refresh interval | How often to read the schedule (15 to 240 minutes, default 20). |
 | Ranked sensors (optional) | Sensors such as *In port 1* that hold the Nth ship with a status. Off by default. |
+
+<br clear="right">
 
 ## Entities
 
@@ -95,6 +169,20 @@ actions:
       message: "Disney Wish sails from Port Canaveral in an hour."
 ```
 
+```yaml
+# Flash the porch light when Sky Princess arrives.
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.sky_princess_in_port
+    to: "on"
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.porch
+    data:
+      flash: short
+```
+
 ## Dashboard card
 
 The card is loaded for you. In a dashboard, choose **Add card > Port Canaveral Ships**:
@@ -118,10 +206,11 @@ strategy:
 ## Ship photos
 
 Photos are included for most ships that call at Port Canaveral regularly. To add or replace one,
-put a PNG with a transparent background in `config/custom_components/pc_ships/www/images/user/`,
-named after the ship in capitals with no spaces or punctuation, for example
-`HARMONYOFTHESEAS.png`. Photos there survive updates. They are picked up when the integration
-reloads.
+put a PNG with a transparent background, bow facing right, in
+`config/custom_components/pc_ships/www/images/user/`. Name it after the ship in capitals with no
+spaces or punctuation, for example `HARMONYOFTHESEAS.png`. Photos there survive updates and are
+picked up when the integration reloads. About 1400 pixels wide, cropped close to the ship, matches
+the photos that come with it.
 
 ## Upgrading from 0.x
 
@@ -136,20 +225,32 @@ reloads.
   `arrival` and `departure`.
 - Your options carry over. No restart is needed after setup.
 
-## Data source
+## About the port and the data
+
+<img src="images/port_canaveral_map.png" alt="Map of Florida's Space Coast with Port Canaveral circled, north of Cape Canaveral and Cocoa Beach." width="280" align="right">
+
+Port Canaveral sits on Florida's Space Coast, between Merritt Island and Cape Canaveral. Cruise
+terminals are numbered CT01 to CT10; cargo berths are on the north (NCB) and south (SCB) sides of
+the harbor.
 
 Data comes from the [Port Canaveral vessel schedule](https://www.portcanaveral.com/). It is
 published by the port and may change at short notice; don't use this integration for navigation
 or anything safety related. This project isn't affiliated with Canaveral Port Authority.
 
-## Development
+Screenshots show the real schedule for 21 December 2026.
 
-```bash
-uv venv && uv pip install -r requirements_test.txt
-pytest
-ruff check custom_components tests
-```
+<sub>Map data © Google.</sub>
 
-To release, set `version` in `custom_components/pc_ships/manifest.json`, then publish a GitHub
-release tagged with the same version (for example `v1.0.0`). The release workflow attaches
-`pc_ships.zip`, which the Marketplace installs and counts downloads of.
+<br clear="right">
+
+## Support
+
+Port Canaveral Ships is free, and I build it in my spare time. If it makes watching the port more
+fun, you can say thanks with a coffee or a sponsorship. It's appreciated, and never expected.
+
+<p>
+  <a href="https://github.com/sponsors/mattbratt"><img alt="Sponsor on GitHub" src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
+  <a href="https://buymeacoffee.com/mattbratt"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+</p>
+
+Found a bug or have an idea? [Open an issue](https://github.com/mattbratt/pc_ships/issues).

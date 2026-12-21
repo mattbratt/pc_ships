@@ -72,6 +72,47 @@ def image_key(name: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", name.upper())
 
 
+# Kept in step with titleCase() in www/frontend/pcs-core.js, so names read the
+# same in the panel, the calendar and device names.
+_KEEP_UPPER = frozenset(
+    {
+        "MSC",
+        "NCL",
+        "TG",
+        "BG",
+        "LNG",
+        "II",
+        "III",
+        "IV",
+        "USA",
+        "US",
+        "MV",
+        "ATB",
+        "ITB",
+        "NCB",
+        "SCB",
+        "CT",
+    }
+)
+_SMALL = frozenset({"of", "the", "and", "a", "an", "de", "la", "del", "di", "da", "on", "at"})
+
+
+def display_name(name: str) -> str:
+    """Title-case a schedule name, e.g. "STAR OF THE SEAS" -> "Star of the Seas"."""
+    parts = re.split(r"(\s+|/|-)", (name or "").lower())
+    out = []
+    for i, word in enumerate(parts):
+        if not word.strip() or word in ("/", "-"):
+            out.append(word)
+        elif word.upper() in _KEEP_UPPER:
+            out.append(word.upper())
+        elif i > 0 and word in _SMALL:
+            out.append(word)
+        else:
+            out.append(word[:1].upper() + word[1:])
+    return "".join(out)
+
+
 def normalize_ship_name(name: str) -> str:
     """Normalise user-typed ship names so they match the schedule."""
     return re.sub(r"\s+", " ", name.strip()).upper()

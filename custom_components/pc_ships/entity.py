@@ -18,7 +18,7 @@ from .const import (
     STATUS_SCHEDULED,
 )
 from .coordinator import PortCanaveralCoordinator
-from .models import VesselVisit, vessel_slug
+from .models import VesselVisit, display_name, vessel_slug
 
 
 def port_device_info(entry_id: str) -> DeviceInfo:
@@ -37,7 +37,7 @@ def ship_device_info(entry_id: str, ship: str) -> DeviceInfo:
     """A device per followed ship (a standalone service device)."""
     return DeviceInfo(
         identifiers={(DOMAIN, f"{entry_id}_ship_{vessel_slug(ship)}")},
-        name=ship.title(),
+        name=display_name(ship),
         manufacturer=MANUFACTURER,
         model="Followed ship",
         entry_type=DeviceEntryType.SERVICE,

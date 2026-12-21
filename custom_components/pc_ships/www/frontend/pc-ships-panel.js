@@ -197,6 +197,8 @@ button.tile:hover { border-color: var(--pcs-text-3); }
 .tl .nowtag { position: absolute; top: 4px; transform: translateX(-50%); background: var(--pcs-accent); color: #fff; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: var(--pcs-r-pill); z-index: 4; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar-v { position: absolute; top: 9px; height: 22px; border-radius: 4px; border: 0; padding: 0 8px; font-size: 12px; font-weight: 500; line-height: 22px; white-space: nowrap; overflow: visible; cursor: pointer; text-align: left; color: var(--pcs-bg); }
 .bar-v span { display: inline-block; }
+/* Keep a bar's name in view when its start is scrolled under the berth column. */
+.bar-v > span:not(.out) { position: sticky; left: calc(var(--tl-lab) + 8px); }
 .bar-v.in_port { background: var(--pcs-inport); }
 .bar-v.confirmed { background: color-mix(in srgb, var(--pcs-accent) 70%, transparent); color: var(--pcs-text); }
 .bar-v.scheduled { background: transparent; box-shadow: inset 0 0 0 1.5px var(--pcs-text-3); color: var(--pcs-text-2); }
@@ -818,7 +820,9 @@ class PcShipsPanel extends HTMLElement {
     const sc = this.shadowRoot.getElementById("tl-scroll");
     if (!sc) return;
     const z = ZOOMS[this._zoomKey()];
-    const left = Math.max(0, 6 * z.pph - 120 + (Date.now() % 3600000) / 3600000 * z.pph);
+    let left = Math.max(0, 6 * z.pph - 120 + (Date.now() % 3600000) / 3600000 * z.pph);
+    // A small offset would only clip the first day label; start at the window edge instead.
+    if (left < 160) left = 0;
     sc.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
   }
 
