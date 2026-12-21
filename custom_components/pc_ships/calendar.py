@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .coordinator import PortCanaveralConfigEntry, PortCanaveralCoordinator
 from .entity import PortCanaveralEntity
-from .models import VesselVisit
+from .models import VesselVisit, display_name
 
 PARALLEL_UPDATES = 0
 
@@ -38,7 +38,9 @@ def visit_event(visit: VesselVisit) -> CalendarEvent | None:
     return CalendarEvent(
         start=start,
         end=end,
-        summary=f"{visit.vessel.title()} at {visit.berth}" if visit.berth else visit.vessel.title(),
+        summary=f"{display_name(visit.vessel)} at {visit.berth}"
+        if visit.berth
+        else display_name(visit.vessel),
         description="\n".join(d for d in details if d),
         location=f"Port Canaveral {visit.berth}".strip(),
         uid=visit.visit_id,

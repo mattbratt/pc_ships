@@ -47,3 +47,13 @@ def test_schedule_ordering(schedule_html) -> None:
     assert [v.vessel for v in schedule.for_vessel("Disney Wish")] == ["DISNEY WISH", "DISNEY WISH"]
     assert schedule.at_berth("CT06").vessel == "CARNIVAL VISTA"
     assert schedule.at_berth("CT01") is None
+
+
+def test_display_name_matches_panel() -> None:
+    """Names read the same as in the panel."""
+    from custom_components.pc_ships.models import display_name
+
+    assert display_name("STAR OF THE SEAS") == "Star of the Seas"
+    assert display_name("MSC SEASHORE") == "MSC Seashore"
+    assert display_name("TG ADDYSON MARIE / BG NOSAT 1219") == "TG Addyson Marie / BG Nosat 1219"
+    assert display_name("THE CALYPSO") == "The Calypso"

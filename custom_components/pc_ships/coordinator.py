@@ -75,7 +75,7 @@ class PortCanaveralCoordinator(DataUpdateCoordinator[PortSchedule]):
 
     @property
     def track_statuses(self) -> list[str]:
-        """Statuses the user wants slot sensors for."""
+        """Statuses the user wants ranked sensors for."""
         return list(self.config_entry.options.get(CONF_TRACK_STATUSES, DEFAULT_STATUSES))
 
     @property

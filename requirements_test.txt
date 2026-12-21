@@ -1,3 +1,5 @@
 pytest-homeassistant==2026.12.2
 home-assistant-frontend==20261125.5
 beautifulsoup4>=4.12.0
+# Match Home Assistant 2026.12.2; newer releases break its test fixtures.
+habluetooth==7.2.1

@@ -3,6 +3,42 @@
 Versions use calendar numbering from 2026.12.0 on (`YEAR.MONTH.PATCH`). Releases before that
 used 0.x numbering.
 
+## 2026.12.1 (2026-12-20)
+
+### Added
+
+- Photos of **Sky Princess** and **Explorer of the Seas**.
+
+### Removed
+
+- Four ship images nothing used (`default.png`, `layberth.png`, `lumber.png` and
+  `CARNIVALFREEDOMA.png`).
+
+### Fixed
+
+- Nine ship images faced left (Algoma Victory, Astro Polaris, Berge Galdhøpiggen, Indiana, JNS
+  Sea, Utopia of the Seas, and the tugs Crosby Trojan, Freeport and Nancy Peterkin). Every ship
+  now faces right, and names and logos painted on the hulls still read the right way round. A
+  stray mark beside Astro Polaris is gone.
+- Timeline: a ship's name no longer slides out of view when its bar starts before the visible
+  window, and the first day label is no longer cut off.
+- Calendar events and followed-ship device names are capitalized the same way as in the panel
+  ("Star of the Seas", "MSC Seashore" instead of "Star Of The Seas", "Msc Seashore").
+- The options dialog called ranked sensors by their old name, "slot sensors".
+
+### Documentation
+
+- README rebuilt around screenshots of every part of the integration: the panel's views, ship
+  details with photo and silhouette, light and dark themes, phone layout, a followed ship's
+  device, the calendar, the card, the ready-made dashboard and the options.
+- Guidance for adding your own ship photos (size, crop, bow facing right).
+- A Support section with GitHub Sponsors and Buy Me a Coffee links.
+
+### Development
+
+- Tests pin `habluetooth` to the version Home Assistant 2026.12.2 uses; a newer release broke
+  its test fixtures.
+
 ## 2026.12.0 (2026-12-17)
 
 A rewrite of the whole integration for current Home Assistant (2025.8 or later; tested on
