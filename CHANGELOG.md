@@ -3,6 +3,22 @@
 Versions use calendar numbering from 2026.12.0 on (`YEAR.MONTH.PATCH`). Releases before that
 used 0.x numbering.
 
+## 2026.12.3 (2026-12-21)
+
+### Fixed
+
+- Four ships showed a photo of a different ship, and now show their own:
+  - **Carnival Freedom** (was Carnival Liberty)
+  - **Odyssey of the Seas** (was Anthem of the Seas)
+  - **Adventure of the Seas** (was Voyager of the Seas)
+  - **Berge Galdhøpiggen** (was a ship named Newchang)
+- **Voyager of the Seas** has a sharper image, and the name on its hull no longer reads backwards.
+
+### Documentation
+
+- README screenshots retaken with the new images of Carnival Glory, Utopia of the Seas and
+  Norwegian Getaway.
+
 ## 2026.12.2 (2026-12-21)
 
 ### Added
