@@ -63,7 +63,7 @@ the port services. Photos are included for the ships that call most often. A shi
 a drawn silhouette of the right type (cruise, cargo or tug), scaled to its length, with its
 initials.
 
-<p align="center"><img src="images/screenshots/photo-or-silhouette.png" alt="Two ship detail sheets side by side: Sky Princess with its photo, and the cargo ship Paleisgracht with a drawn silhouette, initials and length." width="760"></p>
+<p align="center"><img src="images/screenshots/photo-or-silhouette.png" alt="Two ship detail sheets side by side: Sky Princess with its photo, and the cargo ship Josco Jiangzhou with a drawn silhouette, initials and length." width="760"></p>
 
 ### Light or dark, desktop or phone
 
