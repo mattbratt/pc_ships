@@ -3,6 +3,32 @@
 Versions use calendar numbering from 2026.12.0 on (`YEAR.MONTH.PATCH`). Releases before that
 used 0.x numbering.
 
+## 2026.12.4 (2026-12-22)
+
+### Added
+
+- Images of 21 cargo ships that showed a drawn silhouette before: **Algoma Integrity**,
+  **Armia Krajowa**, **Bahama Spirit**, **BBC Kolding**, **BBC Ukraine**, **GO Searcher**,
+  **Golden State**, **Hatteras Trader**, **Independence**, **Marlon**, **Mia Grace**,
+  **Ocean Trader**, **Pacific Diva**, **Paleisgracht**, **Saga Frontier**, **The Whale Orca**,
+  **Thor Future**, **TG Addyson Marie / BG Nosat 1219** (the tug only),
+  **TG Baltimore / BG EMI 1850**, **TG Bluefin / BG Penn No. 80** and
+  **TG Polaris / BG Clean Canaveral**.
+
+### Fixed
+
+- **Joker** and **Pitt Island** showed their former names and old paint. Both now show the ships
+  as they are today.
+- **TG Freeport / BG Chemical Transporter** no longer has sky, water and a patrol boat in its
+  image.
+- **TG Nancy Peterkin / BG Kirby 185-01** now shows the barge as well as the tug.
+- **Ikebana**, **JNS Sea**, **Saga Fjord**, **Sunray**, **Tenro Maru** and **Torm Singapore** are
+  now shown from the side, or close to it, instead of at an angle.
+
+### Documentation
+
+- README screenshot of a ship without a photo retaken, as Paleisgracht now has one.
+
 ## 2026.12.3 (2026-12-21)
 
 ### Fixed
