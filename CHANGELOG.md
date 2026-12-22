@@ -3,6 +3,22 @@
 Versions use calendar numbering from 2026.12.0 on (`YEAR.MONTH.PATCH`). Releases before that
 used 0.x numbering.
 
+## 2026.12.2 (2026-12-21)
+
+### Added
+
+- Images of **Star of the Seas**, **Harmony of the Seas**, **MSC Grandiosa**, **Celebrity Apex**
+  and **Norwegian Getaway**, which showed a drawn silhouette before.
+
+### Fixed
+
+- **Carnival Glory** showed a photo of its sister ship Carnival Liberty. It now shows Carnival
+  Glory in its current colors.
+- **Utopia of the Seas** showed a different class of ship, photographed at an angle. It now shows
+  the right ship from the side.
+
+The seven new images share one style: a straight side view, bow facing right.
+
 ## 2026.12.1 (2026-12-20)
 
 ### Added
