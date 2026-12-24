@@ -12,7 +12,7 @@
           "update_interval_minutes": "Refresh interval"
         },
         "data_description": {
-          "tracked_ships": "Each ship you follow gets a device with its status, berth, next arrival, next departure and an in-port sensor. Pick from the current schedule or type a name.",
+          "tracked_ships": "Each ship you follow gets a device with its status, berth, next arrival, next departure and an in-port sensor. Pick from the current schedule or type a name. Unfollowing a ship removes its device.",
           "vessel_classes": "Which ships the summary sensors, ranked sensors and calendar include.",
           "tracked_berths": "One sensor per berth showing the ship alongside and who is next.",
           "show_panel": "A full-screen view of the port: live countdowns, berth board, timeline and schedule.",
@@ -52,7 +52,7 @@
           "update_interval_minutes": "Refresh interval"
         },
         "data_description": {
-          "tracked_ships": "Each ship you follow gets a device with its status, berth, next arrival, next departure and an in-port sensor. Pick from the current schedule or type a name.",
+          "tracked_ships": "Each ship you follow gets a device with its status, berth, next arrival, next departure and an in-port sensor. Pick from the current schedule or type a name. Unfollowing a ship removes its device.",
           "vessel_classes": "Which ships the summary sensors, ranked sensors and calendar include.",
           "tracked_berths": "One sensor per berth showing the ship alongside and who is next.",
           "show_panel": "A full-screen view of the port: live countdowns, berth board, timeline and schedule.",

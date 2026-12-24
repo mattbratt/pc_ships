@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 import logging
 
 import aiohttp
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from .const import REQUEST_TIMEOUT, SCHEDULE_URL
 from .models import PortSchedule, VesselVisit
@@ -20,6 +21,8 @@ _HEADERS = {
     "Accept": "text/html,application/xhtml+xml",
 }
 
+_REQUIRED_COLUMNS = ("Status", "Vessel")
+
 
 class PortScheduleError(Exception):
     """The schedule could not be fetched or read."""
@@ -30,21 +33,28 @@ class PortScheduleConnectionError(PortScheduleError):
 
 
 class PortScheduleParseError(PortScheduleError):
-    """The page was fetched but no schedule table was found in it."""
+    """The page was fetched but no usable schedule was found in it."""
 
 
 def parse_schedule_html(html: str) -> list[VesselVisit]:
-    """Parse the schedule table into visits. Runs in an executor (CPU bound)."""
+    """Parse the schedule table into visits. Runs in an executor (CPU bound).
+
+    The port lists weeks of past and future visits, so a table without the
+    expected columns or without any ship means the page changed or was served
+    incomplete. That is an error: reading it as "no ships" would show every
+    berth as vacant.
+    """
     soup = BeautifulSoup(html, "html.parser")
     table = soup.find("table", id="ship-schedule")
-    if table is None:
+    if not isinstance(table, Tag):
         raise PortScheduleParseError("Schedule table not found in the page")
 
     header: list[str] = []
     thead = table.find("thead")
-    if thead is not None:
+    if isinstance(thead, Tag):
         header = [th.get_text(strip=True) for th in thead.find_all("th")]
-    rows = table.find("tbody") or table
+    tbody = table.find("tbody")
+    rows = tbody if isinstance(tbody, Tag) else table
     visits: list[VesselVisit] = []
     for row in rows.find_all("tr"):
         cells = [c.get_text(" ", strip=True) for c in row.find_all(["td", "th"])]
@@ -60,8 +70,10 @@ def parse_schedule_html(html: str) -> list[VesselVisit]:
             continue
         visits.append(VesselVisit.from_row(record))
 
-    if not header or "Vessel" not in header:
-        raise PortScheduleParseError("Schedule table has no Vessel column")
+    if missing := [name for name in _REQUIRED_COLUMNS if name not in header]:
+        raise PortScheduleParseError(f"Schedule table has no {' or '.join(missing)} column")
+    if not visits:
+        raise PortScheduleParseError("Schedule table lists no ships")
     return visits
 
 
@@ -84,7 +96,9 @@ class PortCanaveralClient:
                 f"Could not reach the Port Canaveral schedule: {err}"
             ) from err
 
-    async def async_get_schedule(self, hass_executor) -> PortSchedule:
+    async def async_get_schedule(
+        self, hass_executor: Callable[..., Awaitable[list[VesselVisit]]]
+    ) -> PortSchedule:
         """Fetch and parse the schedule.
 
         hass_executor is hass.async_add_executor_job, so the HTML parsing runs

@@ -3,6 +3,33 @@
 Versions use calendar numbering from 2026.12.0 on (`YEAR.MONTH.PATCH`). Releases before that
 used 0.x numbering.
 
+## 2026.12.5 (2026-12-23)
+
+### Fixed
+
+- Unfollowing a ship now removes its device. Before, the device and its sensors stayed behind as
+  *unavailable*. The same goes for berth sensors and ranked sensors you turn off. Leftovers from
+  earlier versions are cleaned up at the first start.
+- If the port's page comes back without any ships, or without the columns that matter, it now counts
+  as a failed update. Before, every berth showed *Vacant*. The panel keeps the last good schedule.
+- **Visit** on the Port Canaveral Ships device opened a missing page. It now opens the port's ship
+  schedule.
+- The diagnostics file says why the last update failed.
+
+### Changed
+
+- The Marketplace listing no longer has a country, so people who set theirs to something other than
+  the US can find it too.
+
+### Documentation
+
+- README sections on troubleshooting, known limits and removing the integration.
+
+### Development
+
+- Tests for a changed, empty or unreachable port page, for options that shrink and for the panel's
+  commands. Type annotations tidied.
+
 ## 2026.12.4 (2026-12-22)
 
 ### Added

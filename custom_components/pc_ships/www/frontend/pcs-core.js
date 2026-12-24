@@ -2,7 +2,7 @@
 // Tokens, formatters, status map, image resolver and data selectors.
 // No dependencies; loaded as an ES module by Home Assistant.
 
-export const VERSION = "2026.12.4";
+export const VERSION = "2026.12.5";
 export const PANEL_PATH = "/port-canaveral";
 export const IMG = "/pc_ships/images";
 
