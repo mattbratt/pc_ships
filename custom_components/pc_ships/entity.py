@@ -29,7 +29,7 @@ def port_device_info(entry_id: str) -> DeviceInfo:
         manufacturer=MANUFACTURER,
         model="Ship schedule",
         entry_type=DeviceEntryType.SERVICE,
-        configuration_url="https://www.portcanaveral.com/cruise/ship-schedule",
+        configuration_url="https://www.portcanaveral.com/port-operations/ship-schedule",
     )
 
 

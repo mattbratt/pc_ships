@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
@@ -14,6 +15,7 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
+from .cleanup import async_remove_unused
 from .const import (
     CARD_FILENAME,
     CONF_SHOW_PANEL,
@@ -47,7 +49,7 @@ _FRONTEND_KEY = f"{DOMAIN}_frontend"
 
 def _read_version() -> str:
     manifest = Path(__file__).parent / "manifest.json"
-    return json.loads(manifest.read_text(encoding="utf-8"))["version"]
+    return str(json.loads(manifest.read_text(encoding="utf-8"))["version"])
 
 
 def _list_ship_images() -> dict[str, str]:
@@ -76,7 +78,7 @@ async def _async_register_frontend(hass: HomeAssistant, entry: PortCanaveralConf
     panel (which reloads the entry) never pulls the panel out from under the
     user. They are removed when the entry is deleted or the panel switched off.
     """
-    state: dict = hass.data.setdefault(_FRONTEND_KEY, {})
+    state: dict[str, Any] = hass.data.setdefault(_FRONTEND_KEY, {})
     version = await hass.async_add_executor_job(_read_version)
 
     if not state.get("static"):
@@ -109,7 +111,7 @@ async def _async_register_frontend(hass: HomeAssistant, entry: PortCanaveralConf
 
 @callback
 def _remove_panel(hass: HomeAssistant) -> None:
-    state: dict = hass.data.setdefault(_FRONTEND_KEY, {})
+    state: dict[str, Any] = hass.data.setdefault(_FRONTEND_KEY, {})
     if state.pop("panel", False):
         frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
 
@@ -117,7 +119,7 @@ def _remove_panel(hass: HomeAssistant) -> None:
 async def async_remove_entry(hass: HomeAssistant, entry: PortCanaveralConfigEntry) -> None:
     """The integration was deleted: take the panel and card away."""
     _remove_panel(hass)
-    state: dict = hass.data.setdefault(_FRONTEND_KEY, {})
+    state: dict[str, Any] = hass.data.setdefault(_FRONTEND_KEY, {})
     if card_url := state.pop("card", None):
         frontend.remove_extra_js_url(hass, card_url)
 
@@ -136,6 +138,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PortCanaveralConfigEntry
 
     entry.async_on_unload(coordinator.async_add_listener(_notify))
 
+    async_remove_unused(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await _async_register_frontend(hass, entry)
     _notify()

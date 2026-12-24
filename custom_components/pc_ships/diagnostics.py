@@ -16,10 +16,11 @@ async def async_get_config_entry_diagnostics(
     """Options, fetch health and a summary of the schedule (all public data)."""
     coordinator = entry.runtime_data.coordinator
     data = coordinator.data
+    error = coordinator.last_exception
     return {
         "options": dict(entry.options),
         "last_update_success": coordinator.last_update_success,
-        "last_exception": repr(coordinator.last_exception) if coordinator.last_exception else None,
+        "last_exception": f"{type(error).__name__}: {error}" if error else None,
         "fetched_at": data.fetched_at.isoformat() if data else None,
         "visit_count": len(data.visits) if data else 0,
         "status_counts": dict(Counter(v.status for v in data.visits)) if data else {},

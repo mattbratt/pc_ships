@@ -128,7 +128,7 @@ Configure**. Changes apply without a restart.
 
 | Option | What it does |
 | --- | --- |
-| Ships to follow | Each ship becomes a device with its own entities. The list is filled from the current schedule, and you can type any name. |
+| Ships to follow | Each ship becomes a device with its own entities. The list is filled from the current schedule, and you can type any name. Unfollowing a ship removes its device. |
 | Vessel classes | Passenger, cargo or both, for the sensors and the calendar. The panel always shows everything, with filters. |
 | Berth sensors | Cruise terminals and cargo berths to make berth sensors for. |
 | Show the Port Canaveral panel | Adds **Port Canaveral** to the sidebar. |
@@ -212,6 +212,38 @@ spaces or punctuation, for example `HARMONYOFTHESEAS.png`. Photos there survive 
 picked up when the integration reloads. About 1400 pixels wide, cropped close to the ship, matches
 the photos that come with it.
 
+## Troubleshooting
+
+- **The panel says *Offline* or *Schedule unavailable*.** The port's schedule page couldn't be
+  read. The panel keeps showing the last schedule it got, sensors turn *unavailable*, and both
+  recover by themselves at the next successful refresh. Check that the
+  [port's schedule](https://www.portcanaveral.com/port-operations/ship-schedule) opens in your browser. If
+  it does and the problem lasts, the port may have changed its page: please
+  [open an issue](https://github.com/mattbratt/pc_ships/issues).
+- **A followed ship is *not scheduled*.** It has no visit in the schedule the port publishes right
+  now, or the name is spelled differently there. Search for it in the panel's Schedule view.
+- **The panel looks wrong after an update.** Restart Home Assistant, then reload the page without
+  the browser's cache (Ctrl+F5, or Cmd+Shift+R on a Mac).
+
+When you report a problem, attach the diagnostics file: **Settings > Devices & services > Port
+Canaveral Ships**, then **Download diagnostics** in the menu. It holds your options and a sample of
+the public schedule, nothing private.
+
+### Known limits
+
+- It shows what the port publishes: planned and reported times, not live ship positions.
+- Changes appear at the next refresh, so up to 20 minutes later with the default interval.
+- Only ships in the port's published schedule are known, usually a few weeks back and ahead.
+- Port Canaveral is the only port.
+
+### Removing it
+
+1. Go to **Settings > Devices & services > Port Canaveral Ships** and choose **Delete** in the
+   menu. This removes the panel, devices and entities.
+2. Remove the ship cards from your dashboards.
+3. Copy any photos you added in `www/images/user/` if you want to keep them, then remove the
+   download in the Marketplace (or delete `config/custom_components/pc_ships`) and restart.
+
 ## Upgrading from 0.x
 
 2026.12 is a clean break from the 0.x dashboard. See the [changelog](CHANGELOG.md) for everything that changed.
@@ -233,7 +265,7 @@ Port Canaveral sits on Florida's Space Coast, between Merritt Island and Cape Ca
 terminals are numbered CT01 to CT10; cargo berths are on the north (NCB) and south (SCB) sides of
 the harbor.
 
-Data comes from the [Port Canaveral vessel schedule](https://www.portcanaveral.com/). It is
+Data comes from the [Port Canaveral vessel schedule](https://www.portcanaveral.com/port-operations/ship-schedule). It is
 published by the port and may change at short notice; don't use this integration for navigation
 or anything safety related. This project isn't affiliated with Canaveral Port Authority.
 
